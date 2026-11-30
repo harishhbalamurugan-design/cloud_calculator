@@ -1,0 +1,9 @@
+{
+  "name": "cloud-calculator",
+  "version": "1.0.0",
+  "description": "Four-function calculator with CI tests, hosted on the cloud",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "license": "MIT"
+}

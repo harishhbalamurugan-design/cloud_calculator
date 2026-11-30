@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud Calculator</title>
+<style>
+  :root { --bg:#eef1f4; --body:#1f2a37; --screen:#0f1b2d; --ink:#e8f1ff; --key:#ffffff; --keyink:#1f2a37; --op:#2f6fed; --opink:#fff; --clr:#e5484d; --muted:#7f8da0; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0b1118; --body:#18222e; --key:#243242; --keyink:#e8f1ff; } }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; background:var(--bg); font-family:"Trebuchet MS","Segoe UI",sans-serif; padding:16px; }
+  .calc { width:100%; max-width:340px; background:var(--body); border-radius:20px; padding:18px; box-shadow:0 18px 40px rgba(0,0,0,.2); }
+  .screen { background:var(--screen); color:var(--ink); border-radius:12px; padding:14px 16px; text-align:right; min-height:92px; display:flex; flex-direction:column; justify-content:flex-end; overflow:hidden; }
+  .expr { color:var(--muted); font-size:.95rem; min-height:1.3em; }
+  .out { font-size:2.2rem; font-weight:600; word-break:break-all; font-variant-numeric:tabular-nums; }
+  .out.err { color:#ff8a8e; font-size:1.2rem; }
+  .keys { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:14px; }
+  button { font:inherit; font-size:1.25rem; padding:16px 0; border:0; border-radius:12px; background:var(--key); color:var(--keyink); cursor:pointer; box-shadow:0 2px 0 rgba(0,0,0,.18); }
+  button:active { transform:translateY(2px); box-shadow:none; }
+  button:focus-visible { outline:3px solid var(--op); outline-offset:2px; }
+  .op { background:var(--op); color:var(--opink); }
+  .clr { background:var(--clr); color:#fff; }
+  .wide { grid-column:span 2; }
+  @media (prefers-reduced-motion: reduce) { button:active { transform:none; } }
+</style>
+</head>
+<body>
+<main class="calc" aria-label="Calculator">
+  <div class="screen" aria-live="polite">
+    <div class="expr" id="expr"></div>
+    <div class="out" id="out">0</div>
+  </div>
+  <div class="keys" id="keys">
+    <button class="clr wide" data-k="C">Clear</button>
+    <button data-k="⌫" aria-label="Backspace">⌫</button>
+    <button class="op" data-k="/" aria-label="Divide">÷</button>
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+    <button class="op" data-k="*" aria-label="Multiply">×</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+    <button class="op" data-k="-" aria-label="Subtract">−</button>
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+    <button class="op" data-k="+" aria-label="Add">+</button>
+    <button class="wide" data-k="0">0</button>
+    <button data-k=".">.</button>
+    <button class="op" data-k="=">=</button>
+  </div>
+</main>
+<script src="src/calculator.js"></script>
+<script>
+  const out = document.getElementById('out'), expr = document.getElementById('expr');
+  const symbol = { '+':'+', '-':'−', '*':'×', '/':'÷' };
+  let current = '0', prev = null, op = null, justEvaluated = false;
+
+  function show() { out.textContent = current; out.classList.remove('err'); expr.textContent = op ? prev + ' ' + symbol[op] : ''; }
+  function showError(msg) { out.textContent = msg; out.classList.add('err'); current = '0'; prev = null; op = null; expr.textContent = ''; }
+
+  function evaluate() {
+    if (op === null) return;
+    try {
+      const result = Calculator.calculate(op, parseFloat(prev), parseFloat(current));
+      expr.textContent = prev + ' ' + symbol[op] + ' ' + current + ' =';
+      current = String(result); prev = null; op = null; justEvaluated = true;
+      out.textContent = current; out.classList.remove('err');
+    } catch (e) { showError(e.message); }
+  }
+
+  function press(k) {
+    if (/^[0-9]$/.test(k)) {
+      current = (current === '0' || justEvaluated) ? k : current + k; justEvaluated = false; show();
+    } else if (k === '.') {
+      if (justEvaluated) { current = '0'; justEvaluated = false; }
+      if (!current.includes('.')) current += '.'; show();
+    } else if ('+-*/'.includes(k)) {
+      if (op !== null && !justEvaluated) evaluate();
+      if (out.classList.contains('err')) return;
+      prev = current; op = k; current = '0'; justEvaluated = false; show();
+    } else if (k === '=' || k === 'Enter') { evaluate();
+    } else if (k === 'C' || k === 'Escape') { current = '0'; prev = null; op = null; justEvaluated = false; show();
+    } else if (k === '⌫' || k === 'Backspace') {
+      current = current.length > 1 ? current.slice(0, -1) : '0'; show();
+    }
+  }
+
+  document.getElementById('keys').addEventListener('click', e => { const b = e.target.closest('button'); if (b) press(b.dataset.k); });
+  document.addEventListener('keydown', e => { if (/^[0-9.+\-*/=]$|^(Enter|Escape|Backspace)$/.test(e.key)) { e.preventDefault(); press(e.key); } });
+</script>
+</body>
+</html>
